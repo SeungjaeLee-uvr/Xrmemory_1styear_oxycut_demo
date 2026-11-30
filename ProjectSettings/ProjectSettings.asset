@@ -1,0 +1,16 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!129 &1
+PlayerSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 28
+  productGUID: 8d3087c6d16344debd9c6fa2d513ccc5
+  companyName: UVR
+  productName: Mockup BLE Link
+  defaultScreenWidth: 1280
+  defaultScreenHeight: 720
+  runInBackground: 1
+  resizableWindow: 1
+  activeInputHandler: 0
+  applicationIdentifier:
+    Standalone: com.uvr.mockupblelink
