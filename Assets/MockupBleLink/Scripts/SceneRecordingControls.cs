@@ -9,7 +9,7 @@ namespace MockupBleLink
     public static class SceneRecordingControls
     {
         public static Action StartRequested, StopRequested;
-        public static Func<bool> IsRecording;
+        public static Func<bool> IsRecording, IsSaving;
         public static Func<string> Status;
 
         static float Scale => Mathf.Clamp(Screen.height / 1080f, 0.6f, 2f);
@@ -47,12 +47,13 @@ namespace MockupBleLink
             var label = new GUIStyle(GUI.skin.label) { fontSize = 13, wordWrap = true };
             var button = new GUIStyle(GUI.skin.button) { fontSize = 15 };
             bool recording = IsRecording?.Invoke() == true;
+            bool saving = IsSaving?.Invoke() == true;
             GUI.color = new Color(0.04f, 0.06f, 0.09f, 0.96f);
             GUI.DrawTexture(panel, Texture2D.whiteTexture);
             GUI.color = Color.white;
-            GUI.Label(new Rect(panel.x + 10, panel.y + 5, panel.width - 20, 22), recording ? "● 6개 뷰 녹화 중" : "6개 뷰 MP4 녹화", label);
+            GUI.Label(new Rect(panel.x + 10, panel.y + 5, panel.width - 20, 22), recording ? "● 6개 뷰 메모리 수집 중" : saving ? "6개 뷰 MP4 저장 중 / 대기" : "6개 뷰 MP4 녹화", label);
             float width = (panel.width - 26) / 2;
-            GUI.enabled = !recording && StartRequested != null;
+            GUI.enabled = !recording && !saving && StartRequested != null;
             if (GUI.Button(new Rect(panel.x + 10, panel.y + 30, width, 32), "녹화 시작 [R]", button))
             {
                 GUIUtility.keyboardControl = 0;

@@ -1,5 +1,11 @@
 # Source record
 
+## 2026-12-03 — Deferred MP4 export
+
+The user reported recording stalls and requested saving once after recording, explicitly retaining 1080p/30fps. The six-view recorder now collects JPEG-compressed frames in memory with bounded background work; it records application audio once. All capture sessions stop before MediaEncoder writes the six MP4 files sequentially. Capture timestamps drive fixed-30fps export with repeated frames for capture gaps. A RAM budget ends capture and saves before unbounded growth. R/E and H behavior from local `main` commit `4fe5032` remain unchanged. Recording/playback/synchronization/performance tests remain skipped at the user's request; no measured speedup is claimed.
+
+Validation: scoped static review and `git diff --check`; Unity 6000.3.12f1 completed script compilation successfully. A view with no captured frames is reported as missing without preventing other views from being exported. Pre-existing package and ProjectSettings changes remain outside this change.
+
 ## 2026-12-03 — Game recording controls and keyboard mapping
 
 Added recording controls to the Game view, using the six-view Editor recorder introduced in local `main` commit `d3250ba`. H hides the recording controls along with the other HUD; R starts recording and E stops it even when the HUD is hidden. The original controller's session reset moved to Shift+R. Emergency shutdown moved from E to F8 in both the JSON mapping and built-in fallback; the keyboard consumer also handles the old E mapping retained during script reload. UI labels reflect the new keys. The procedure state machine and physical BLE mappings are unchanged. Per the user's instruction, recording, playback, keyboard, and scenario tests were skipped; the change was reviewed statically.
