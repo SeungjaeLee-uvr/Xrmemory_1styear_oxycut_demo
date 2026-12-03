@@ -7,7 +7,7 @@ namespace MockupBleLink.Editor
     [InitializeOnLoad]
     public static class OpenMockupScene
     {
-        const string Path = "Assets/MockupBleLink/Scenes/MockupBleLink.unity";
+        const string Path = "Assets/XRMemory/Scenes/XRMemory_Procedure.unity";
 
         static OpenMockupScene()
         {

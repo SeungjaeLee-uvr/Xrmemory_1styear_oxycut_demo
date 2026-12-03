@@ -1,20 +1,20 @@
 # Mockup BLE Link
 
-기존 OxyCut 데모와 분리한 Unity 프로젝트. 3D 목업과 실물 BLE 입력을 연결하고, 정상절차와 종료의 10개 버튼을 모의 공정 상태에 매칭한다.
+사용자가 제공한 `XRMemory_OxyCut.zip`의 원본 앱에 실물 목업 BLE 입력 10개를 연결한 Unity 프로젝트. 원본의 불꽃·불티·토치/갠트리 이동·대본 가이드·History를 사용한다.
 
-**2026-12-03: 정상절차·종료 10개 키 매칭·모델 하이라이트·S0~S6 진행과 S0 복귀를 추가했다. 실제 BLE 연결/실물 입력 검증은 별도 관측 결과로 구분한다.**
+**2026-12-03 후속 변경: ZIP 원본 앱을 기반으로 교체했다. 사용자의 테스트 생략 지시에 따라 이번 통합의 시나리오 실행·실물 테스트는 하지 않았다. 앞선 간이 앱 검사 결과와 구분한다.**
 
 ## 구성
 
-`물리 버튼 보드 → 기존 Wi-Fi TCP → TFT 수신 보드 → BLE → PC 브리지 → 로컬 UDP 19760 → Unity 원시 입력 표시`
+`물리 버튼 보드 → 기존 Wi-Fi TCP → TFT 수신 보드 → BLE → PC 브리지 → 로컬 UDP 19760 → 원시 패킷 검증 → 원본 OxyCutController.Press → 공정·3D 연출·History`
 
 - Unity: 6000.3.12f1. Python: 3.10 이상. Bleak: 기존 프로젝트와 같은 3.0.2.
-- 씬: `Assets/MockupBleLink/Scenes/MockupBleLink.unity`.
-- 화면: BLE 연결 상태, 장치, 마지막 KEY 번호/표기/순번, 최근 원시 입력, 수신·누락 개수.
+- 기본 씬: `Assets/XRMemory/Scenes/XRMemory_Procedure.unity`. 기존 MockupBleLink 씬 경로도 동일한 원본 앱 구성을 연다.
+- 화면: 원본 SCREEN_1·대본·History와 BLE 연결 상태, 마지막 실물 입력, 다음 실물 버튼, 수신·누락 개수.
 - 로그: `Application.persistentDataPath/RawBleLogs/*.jsonl`. 수신 UTC 시각과 원본 패킷을 기록.
 - 마우스 우클릭 회전, 가운데 드래그 이동, 휠 확대/축소는 시점 조작만 수행.
-- 정상절차 키는 대응 모델 버튼을 0.8초 동안 초록색(적용)/빨간색(거부)으로 표시한다. 나머지 키는 원시 기록만 남긴다. Quest 전달은 포함하지 않는다.
-- 독립된 productGUID·제품명·앱 식별자와 UDP 포트를 사용한다. 기존 프로젝트의 UDP 19750, 설정·로그 경로를 재사용하지 않는다.
+- BLE 키는 원본 화면/3D 버튼과 같은 조작 함수를 호출하며 원본 버튼 애니메이션·연출·History를 함께 적용한다. 미배정 실물 키 35개는 원시 기록만 남긴다. 원본 키보드·화면 조작 기능은 유지한다.
+- 독립된 앱 식별자와 BLE UDP 19760은 유지한다. ZIP 원본의 논리 버튼 UDP 9750과 History UDP 9751도 유지한다. 원본 History는 `Logs/xrmemory-history-*.jsonl`에 `via: BLE`를 기록한다.
 
 ## 열기와 이후 실행 방법
 
@@ -75,25 +75,24 @@ Unity 없이 원시 출력만 볼 때는 macOS `--monitor-only`, Windows `-Monit
 |---|---|---|---|
 | 45 | F1 | BTN_SYSTEM_ACTIVATE | Key_F1 |
 | 40 | F2 | BTN_LOAD_ALIGN | Key_F2 |
-| 13 | IGNITING | BTN_IGNITION | Btn_Aux1 |
+| 13 | IGNITING | BTN_IGNITION | Btn_Gas_ON |
 | 8 | PRCTRL | BTN_PREHEAT_OXYGEN | Btn_Cut_Preheat |
 | 14 | PREHEA | BTN_PIERCE_START | Btn_Cut_Pierce |
-| 38 | CUTTING | BTN_AUTO_RUN | Btn_Cycle_Start |
+| 38 | CUTTING | BTN_AUTO_RUN | Btn_Cut_Start |
 | 9 | CLOSE | BTN_CUTTING_OXYGEN_OFF | Btn_Cut_Stop |
 | 25 | F3 | BTN_PREHEAT_GAS_OFF | Btn_Gas_OFF |
 | 5 | ESC | BTN_STOP | Btn_Jog_Stop |
 | 4 | 원형 0 | BTN_SYSTEM_DEACTIVATE | Btn_Power_OFF |
 
-순서: F1 → F2 → IGNITING → PRCTRL → 예열 완료(5초) → PREHEA → 천공 완료(3.25초) → CUTTING → 진행률 100%(약 16.6초).
-이른 입력은 거부하고 준비 후 다시 눌러야 한다. 중복·역순 원시 패킷은 기존 수신기에서 차단하며, BLE 재연결만으로 공정이 초기화되지 않는다.
-모의 절단 완료 시 절단산소는 자동 차단하고 이송은 정지한다. 연료가스·예열산소·화염 상태는 남는다. 종료 순서는 CLOSE(9) → F3(25) → ESC(5) → 원형 0(4)이다. 완료 후 CLOSE는 이미 닫힌 절단산소의 차단 확인이며, 화면의 다음 필수 입력은 F3다. F3로 예열가스와 화염을 끄고 ESC로 정지를 확인한 후 원형 0을 누르면 S0로 복귀한다. Play 재시작 없이 다음 시도를 시작할 수 있다. 절단산소가 열린 동안의 F3, 가스가 남았거나 완료 후 ESC 확인 전의 시스템 종료는 거부한다.
+순서: F1 → F2 → IGNITING → PRCTRL → 예열 완료(원본 기본값 20초) → PREHEA → 천공 완료(5초) → CUTTING → 진행률 100%(40초) → CLOSE → F3 → ESC → 원형 0.
+원본 공정의 사전 조건과 종료 E1~E4를 그대로 사용한다. 절단 완료 후에도 절단산소가 남으므로 CLOSE로 차단한 뒤 F3로 예열가스를 차단한다. 조건이 맞지 않으면 원본 거부 이유가 표시·기록된다. BLE 재연결만으로 공정이 초기화되지 않는다.
 
-화면의 공정·가스·화염·진행률은 모의 값이다. 이번 최소 매칭에는 실제 가공 파일 로드, 토치/갠트리 이동, 불꽃/슬래그/커프 효과, 3D 버튼 클릭 입력, 알람 키 매칭이 없다.
-점화의 Btn_Aux1은 기존 가상 모델 대응을 재사용한 것으로 실물 패널 위치 보정값이 아니다.
-원시 JSONL의 key 기록에 matching(논리 ID, 모델 노드, 적용/거부 결과, 전후 상태)을 추가하며 기존 packet 필드는 유지한다.
+`NormalProcedure`는 물리 KEY를 원본 논리 버튼 ID로 변환하는 어댑터다. 별도 타이머나 공정 상태는 유지하지 않는다. 3D 노드는 ZIP의 `StreamingAssets/xrmemory_button_map.json`에서 가져온다. 점화·자동절단 노드는 이전 간이 앱과 달리 원본의 `Btn_Gas_ON`·`Btn_Cut_Start`를 사용한다.
 
-Unity 메뉴 `Mockup BLE → Check Normal Procedure`는 Play를 멈춘 상태에서 10개 모델 노드·입력 순서·대기 조건·완료·종료 조건·S0 복귀·재시작·천공 중 차단을 검사한다. 검사 전에 편집 중인 씬의 저장 여부를 확인하고 연결 씬을 연다.
-[버튼 매칭 검토 목록](Docs/BUTTON_MATCHING_PLAN.md)의 나머지 후보는 미반영이며 이 문서는 실행 코드가 읽지 않는다.
+ZIP의 공정 모델·토치/불티 셰이더·연출·대본 데이터·IMU/북마크를 가져왔다. 현장 영상 원본 파일은 ZIP에 없으며 영상 재생에는 해당 파일 경로 연결이 추가로 필요하다. 공정 값은 원본의 시연용 값이다.
+
+원시 JSONL의 packet과 matching 형식은 유지하고, matching.result에는 원본 전이 ID 또는 거부 이유를 기록한다. 원본 History에는 Before → Interaction → Property change → After → State 기록이 함께 남는다.
+이번 통합에서는 사용자 지시로 시나리오 실행·목업 테스트를 생략했다. 이전 간이 상태 모델의 검사 코드는 제거했다.
 
 원본과 분리 범위는 [출처 기록](Docs/PROVENANCE.md)을 참고한다.
 

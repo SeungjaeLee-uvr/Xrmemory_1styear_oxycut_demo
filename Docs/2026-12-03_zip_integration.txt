@@ -1,0 +1,41 @@
+2026-12-03 사용자 제공 ZIP 원본 앱 반영
+
+기준 파일: /Users/seungjaelee/Downloads/XRMemory_OxyCut.zip
+SHA-256: 21ffca7a73fcd8f9ed2a88533ce32a78b7f6fa271cd1c8837945800c6c93b261
+작업 브랜치: main
+변경 전 커밋: 9ebca54
+
+반영 내용
+- ZIP의 Assets/XRMemory 및 StreamingAssets를 가져왔다. Library, 캐시, 원본 로그/백업은 제외했다.
+- 동일 FBX와 meta는 GUID를 유지하여 ZIP의 원본 경로로 이동했다.
+- 원본 공정 모델, 불꽃/불티, 토치/갠트리 이동, 대본 화면, History를 사용한다.
+- BLE 원시 패킷 검증과 중복 차단을 유지하며 10개 키를 원본 OxyCutController.Press(via=BLE)에 전달한다.
+- 원본 처리 결과를 기존 matching 로그로 반환한다. 원본 History도 같은 조작을 기록한다.
+- 원본 씬과 씬 생성기에 BLE 수신기를 붙이고 기본 열기/빌드 씬을 원본 씬으로 바꿨다.
+- 이전 씬 경로에도 같은 구성을 반영했다. 별도 간이 공정 모델과 이에 종속된 검사 코드는 제거했다.
+- 원본 제어 패널에 BLE 상태/실물 입력/다음 버튼을 표시하고 스크롤을 적용했다.
+
+물리 KEY → 원본 논리 버튼
+45 F1 → BTN_SYSTEM_ACTIVATE
+40 F2 → BTN_LOAD_ALIGN
+13 IGNITING → BTN_IGNITION (원본 노드 Btn_Gas_ON)
+8 PRCTRL → BTN_PREHEAT_OXYGEN
+14 PREHEA → BTN_PIERCE_START
+38 CUTTING → BTN_AUTO_RUN (원본 노드 Btn_Cut_Start)
+9 CLOSE → BTN_CUTTING_OXYGEN_OFF
+25 F3 → BTN_PREHEAT_GAS_OFF
+5 ESC → BTN_STOP
+4 원형 0 → BTN_SYSTEM_DEACTIVATE
+
+확인 범위와 생략
+- 변경 파일/출처 대조만 수행했다. 공정 모델과 연출 등 원본 런타임 코드 9개는 ZIP과 바이트 단위로 동일하다.
+- Unity 화면에서 원본 SCREEN_1·대본·History와 BLE 표시가 로드된 것을 관측했다.
+- 사용자 지시 "테스트 생략"에 따라 자동 검사, 시나리오 입력, 종료 절차 및 실물 목업 테스트는 실행하지 않았다.
+- 기존 BLE 브리지는 사용 가능하도록 다시 실행했다. 새 통합본의 전체 동작 검증 완료를 의미하지 않는다.
+- 앞선 matching_check/shutdown_check의 PASS는 이전 간이 앱에 대한 기록이다.
+- 원본 예열 20초/천공 5초/절단 40초와 E1~E4 절차를 유지한다.
+- 현장 영상 파일은 ZIP에 포함되어 있지 않아 별도 경로 연결이 필요하다.
+
+보존
+ZIP 및 기존 원본 저장소 변경 없음. 펌웨어 수정/업로드 및 push 없음.
+기존 ProjectSettings.asset, packages-lock.json과 자동 생성 설정은 커밋에서 제외하고 보존한다.

@@ -6,6 +6,6 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/MockupBleLink/Scenes/MockupBleLink.unity
-    guid: 513585dda2db4c629535420fb2fc84ab
+    path: Assets/XRMemory/Scenes/XRMemory_Procedure.unity
+    guid: df7c5039c53002441969146c990b4226
   m_configObjects: {}

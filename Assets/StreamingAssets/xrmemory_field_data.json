@@ -1,0 +1,36 @@
+{
+ "visit": "2026-10-29 신원스틸 천안 성환공장 산소 절삭 현장 촬영",
+ "base_dir": "C:\\Workspace\\pro-xrmemory\\03 데이터수집\\26년10월29일 신원스틸 현장 방문 촬영",
+ "imu_track": "xrmemory_imu_20261029_c00f5f.csv",
+ "sources": [
+  {
+   "id": "arc3_ego",
+   "ko": "Arc 3 1인칭 + 머리 IMU (세션 c00f5f, 약 28분)",
+   "file": "20261029T022404Z_c00f5f_processed\\20261029T022404Z_c00f5f_processed\\20261029T022404Z_c00f5f_merged.mp4",
+   "imu": true,
+   "imu_offset_s": 0.0
+  },
+  {
+   "id": "bodycam_pm_ego",
+   "ko": "오후 작업 · 작업자 1인칭 · 바디캠",
+   "file": "오후 작업_작업자 1인칭_바디캠.mp4",
+   "imu": false,
+   "imu_offset_s": 0.0
+  },
+  {
+   "id": "phone_pm_3rd",
+   "ko": "오후 작업 · 작업자 3인칭 · 휴대폰(정밀)",
+   "file": "오후 작업_작업자 3인칭_휴대폰_정밀.mp4",
+   "imu": false,
+   "imu_offset_s": 0.0
+  },
+  {
+   "id": "phone_am_3rd",
+   "ko": "오전 작업 · 작업자 3인칭 · 휴대폰",
+   "file": "오전 작업_작업자 3인칭_휴대폰.mp4",
+   "imu": false,
+   "imu_offset_s": 0.0
+  }
+ ],
+ "note": "영상 시각에 단계를 표시(북마크)하면 실행 폴더 Logs/xrmemory_field_bookmarks.json 에 저장됩니다. 경로를 바꾸려면 base_dir 만 수정하십시오."
+}

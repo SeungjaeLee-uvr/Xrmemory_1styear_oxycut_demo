@@ -1,0 +1,183 @@
+{
+ "source": "XRMemory 1차 촬영 대본(공유용) 2026-10-29 + STARFIRE SF-2100C 패널 표기 / 3D 모델 OxyCutStation_v0.3",
+ "mapping_status": "proposed (물리 버튼 표기는 대본 기준, 3D 노드 연결은 버넥트 제안 — KAIST·신원스틸 확인 전)",
+ "buttons": [
+  {
+   "button_id": "BTN_SYSTEM_ACTIVATE",
+   "node": "Key_F1",
+   "logic_b": "B1",
+   "panel_zone": "SYSTEM_CONTROL_ZONE",
+   "ko": "시스템 활성화",
+   "physical": "F1",
+   "key": "1",
+   "group": "NORMAL",
+   "transition": "TR_T1"
+  },
+  {
+   "button_id": "BTN_LOAD_ALIGN",
+   "node": "Key_F2",
+   "logic_b": "B2",
+   "panel_zone": "OPERATION_CONTROL_ZONE",
+   "ko": "조건 로드·정렬",
+   "physical": "F2",
+   "key": "2",
+   "group": "NORMAL",
+   "transition": "TR_T2"
+  },
+  {
+   "button_id": "BTN_IGNITION",
+   "node": "Btn_Gas_ON",
+   "logic_b": "B3",
+   "panel_zone": "GAS_CONTROL_ZONE",
+   "ko": "점화",
+   "physical": "点火 / IGNITING",
+   "key": "3",
+   "group": "NORMAL",
+   "transition": "TR_T3"
+  },
+  {
+   "button_id": "BTN_PREHEAT_OXYGEN",
+   "node": "Btn_Cut_Preheat",
+   "logic_b": "B3",
+   "panel_zone": "GAS_CONTROL_ZONE",
+   "ko": "예열 개시(예열산소)",
+   "physical": "预热氧 / PRCTRL",
+   "key": "4",
+   "group": "NORMAL",
+   "transition": "TR_T4"
+  },
+  {
+   "button_id": "BTN_PREHEAT_FINISH",
+   "node": "Btn_Cycle_Start",
+   "logic_b": "B8",
+   "panel_zone": "OPERATION_CONTROL_ZONE",
+   "ko": "예열 조기 종료('시작' 키)",
+   "physical": "시작 키",
+   "key": "Q",
+   "group": "PREHEAT",
+   "transition": "T5"
+  },
+  {
+   "button_id": "BTN_PREHEAT_EXTEND",
+   "node": "Btn_Cycle_Hold",
+   "logic_b": "B8",
+   "panel_zone": "OPERATION_CONTROL_ZONE",
+   "ko": "예열 연장('일시정지' 키, 최대 150초)",
+   "physical": "일시정지 키",
+   "key": "W",
+   "group": "PREHEAT",
+   "transition": "T5"
+  },
+  {
+   "button_id": "BTN_PIERCE_START",
+   "node": "Btn_Cut_Pierce",
+   "logic_b": "B4",
+   "panel_zone": "OPERATION_CONTROL_ZONE",
+   "ko": "천공 시작",
+   "physical": "穿孔 / PREHEA",
+   "key": "5",
+   "group": "NORMAL",
+   "transition": "TR_T6"
+  },
+  {
+   "button_id": "BTN_AUTO_RUN",
+   "node": "Btn_Cut_Start",
+   "logic_b": "B4",
+   "panel_zone": "OPERATION_CONTROL_ZONE",
+   "ko": "자동절단",
+   "physical": "切割氧起弧 / CUTTING",
+   "key": "6",
+   "group": "NORMAL",
+   "transition": "TR_T8"
+  },
+  {
+   "button_id": "BTN_CUTTING_OXYGEN_OFF",
+   "node": "Btn_Cut_Stop",
+   "logic_b": "B5",
+   "panel_zone": "GAS_CONTROL_ZONE",
+   "ko": "E1 절단산소 차단",
+   "physical": "CLOSE",
+   "key": "7",
+   "group": "END",
+   "transition": "E1"
+  },
+  {
+   "button_id": "BTN_PREHEAT_GAS_OFF",
+   "node": "Btn_Gas_OFF",
+   "logic_b": "B5",
+   "panel_zone": "GAS_CONTROL_ZONE",
+   "ko": "E2 예열가스 차단",
+   "physical": "F3",
+   "key": "8",
+   "group": "END",
+   "transition": "E2"
+  },
+  {
+   "button_id": "BTN_STOP",
+   "node": "Btn_Jog_Stop",
+   "logic_b": "B5",
+   "panel_zone": "OPERATION_CONTROL_ZONE",
+   "ko": "E3 정지/리셋",
+   "physical": "ESC",
+   "key": "9",
+   "group": "END",
+   "transition": "E3"
+  },
+  {
+   "button_id": "BTN_SYSTEM_DEACTIVATE",
+   "node": "Btn_Power_OFF",
+   "logic_b": "B7",
+   "panel_zone": "SYSTEM_CONTROL_ZONE",
+   "ko": "E4 시스템 비활성화",
+   "physical": "0 (circular arrow)",
+   "key": "0",
+   "group": "END",
+   "transition": "E4"
+  },
+  {
+   "button_id": "BTN_ACK",
+   "node": "Key_CAN",
+   "logic_b": "B6",
+   "panel_zone": "ALARM_CONTROL_ZONE",
+   "ko": "알람 확인",
+   "physical": "CAN",
+   "key": "A",
+   "group": "ALARM",
+   "transition": "ACK"
+  },
+  {
+   "button_id": "BTN_ALWAYS_SHUT",
+   "node": "Btn_EmergencyStop",
+   "logic_b": "B5",
+   "panel_zone": "SYSTEM_CONTROL_ZONE",
+   "ko": "비상 전체 차단(Always Shut)",
+   "physical": "Always Shut",
+   "key": "E",
+   "group": "ALARM",
+   "transition": "ESD"
+  }
+ ],
+ "signals": [
+  {
+   "signal_id": "SIG_A_BACKFIRE",
+   "class": "A_BACKFIRE",
+   "sound": "펑·툭",
+   "ko": "역화음 (펑·툭)",
+   "key": "F5"
+  },
+  {
+   "signal_id": "SIG_B_FLAME_UNSTABLE",
+   "class": "B_FLAME_UNSTABLE",
+   "sound": "쉭·타닥타닥",
+   "ko": "화염 불안정음 (쉭·타닥)",
+   "key": "F6"
+  },
+  {
+   "signal_id": "SIG_C_KERF_DEFECT",
+   "class": "C_KERF_DEFECT",
+   "sound": "",
+   "ko": "커프 훼손·드로스",
+   "key": "F7"
+  }
+ ]
+}

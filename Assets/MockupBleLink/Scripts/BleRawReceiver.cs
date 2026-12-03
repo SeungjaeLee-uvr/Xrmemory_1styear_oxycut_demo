@@ -44,7 +44,6 @@ namespace MockupBleLink
         float lastHeartbeat = -1f;
         int missingBle, missingUdp;
         readonly Queue<string> recent = new Queue<string>();
-        Vector2 scroll;
         NormalProcedure procedure;
 
         void OnEnable()
@@ -196,26 +195,12 @@ namespace MockupBleLink
             }
         }
 
-        void OnGUI()
+        public void DrawStatus()
         {
-            GUILayout.BeginArea(new Rect(12, 12, Mathf.Min(530, Screen.width - 24), Mathf.Max(120, Screen.height - 24)), GUI.skin.box);
-            scroll = GUILayout.BeginScrollView(scroll);
-            GUILayout.Label("MOCKUP / BLE LINK");
-            GUILayout.Label("Status: " + Status);
-            GUILayout.Label(detail);
-            GUILayout.Label("Device: " + (string.IsNullOrEmpty(device) ? "-" : device));
-            GUILayout.Label("Local receiver: 127.0.0.1:" + listenPort);
-            GUILayout.Space(10);
-            GUILayout.Label("Received: " + ReceivedCount + "   BLE gaps: " + missingBle + "   UDP gaps: " + missingUdp);
-            GUILayout.Label("Last raw input: " + LastKey);
-            procedure.DrawStatus();
-            GUILayout.Space(10);
-            foreach (string line in recent) GUILayout.Label(line);
-            GUILayout.Space(10);
-            GUILayout.Label("Raw log: " + (string.IsNullOrEmpty(logError) ? logPath : "unavailable: " + logError));
-            GUILayout.Label("View: right drag / middle drag / wheel");
-            GUILayout.EndScrollView();
-            GUILayout.EndArea();
+            GUILayout.Label("목업 BLE: " + Status + " · 수신 " + ReceivedCount + " · 누락 " + missingBle + "/" + missingUdp);
+            GUILayout.Label("실물 입력: " + LastKey);
+            if (procedure != null) procedure.DrawStatus();
+            if (!string.IsNullOrEmpty(logError)) GUILayout.Label("입력 기록 오류: " + logError);
         }
 
         void OnDisable() { Close(); }

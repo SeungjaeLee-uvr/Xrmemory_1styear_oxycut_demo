@@ -1,5 +1,16 @@
 # Source record
 
+## 2026-12-03 — User-supplied ZIP application integration
+
+Authoritative application source: `/Users/seungjaelee/Downloads/XRMemory_OxyCut.zip`.
+SHA-256: `21ffca7a73fcd8f9ed2a88533ce32a78b7f6fa271cd1c8837945800c6c93b261`.
+The original ZIP remains unchanged. Imported its Assets, excluding OS metadata. Library/cache, local settings, source Logs and Backups were not imported.
+The identical FBX and its .meta were moved to the ZIP's original path, preserving hash and GUID without a duplicate asset.
+
+The native ProcedureMachine, scene effects, TorchPresentation, shaders, script guide and field data replace the prior standalone simulator. The retained BLE validator calls the original OxyCutController.Press with via=BLE; the returned StepResult feeds existing raw matching logs. Controller changes expose readiness/state/mapping/results and display BLE status in the original scrollable control panel. The scene and scene builder attach the receiver. Four shutdown labels reflect the physical mockup; normal button nodes follow the ZIP.
+
+The project keeps its independent identity and BLE port. Added only the built-in video and screenshot modules required by imported code. ProjectSettings.asset and preexisting generated settings were not replaced. Per the user's latest instruction, scenario/hardware tests are skipped for this integration. Earlier PASS records refer to the previous minimal app, not this ZIP integration.
+
 ## 2026-12-03 — Shutdown extension
 
 The user subsequently requested ten mappings including shutdown. Added source-documented keys 9/25/5/4 and their model nodes, reusing the already imported shutdown guards without changing the state machine. Firmware and the source repository remain unchanged.
