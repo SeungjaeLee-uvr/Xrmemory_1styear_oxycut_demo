@@ -1,5 +1,11 @@
 # Source record
 
+## 2026-12-03
+
+With explicit user authorization, copied `FirstDemoMachine.cs` and `OxyMachine.cs` from source commit `677ec8de1bf3a4e495541eb1b40c44dbfc98c81e`, changing only their namespace to MockupBleLink. Six physical-key/model-node mappings reuse that source's documented normal procedure. The source repository remains untouched. The new receiver logs additive matching results; raw packet fields are preserved.
+
+## 2026-11-30
+
 Created 2026-11-30 (Asia/Seoul).
 
 Source repository: https://github.com/SeungjaeLee-uvr/xrmemory-oxycut-ble

@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace MockupBleLink
 {
-    // Deliberately contains no action mapping, UnityEvent, button animation or machine controller.
+    // Validate and deduplicate raw input before forwarding it to the normal-procedure mapping.
     public sealed class BleRawReceiver : MonoBehaviour
     {
         const string Protocol = "mockup-ble-link/1";
@@ -32,6 +32,7 @@ namespace MockupBleLink
         {
             public string received_utc;
             public Packet packet;
+            public NormalProcedure.MatchResult matching;
         }
 
         UdpClient socket;
@@ -44,9 +45,12 @@ namespace MockupBleLink
         int missingBle, missingUdp;
         readonly Queue<string> recent = new Queue<string>();
         Vector2 scroll;
+        NormalProcedure procedure;
 
         void OnEnable()
         {
+            procedure = GetComponent<NormalProcedure>();
+            if (!procedure) procedure = gameObject.AddComponent<NormalProcedure>();
             ReceivedCount = missingBle = missingUdp = 0;
             lastIndex = 0;
             lastHeartbeat = -1f;
@@ -116,6 +120,7 @@ namespace MockupBleLink
                     lastIndex = packet.index;
                     device = packet.device;
 
+                    NormalProcedure.MatchResult matching = null;
                     if (packet.kind == "status")
                     {
                         lastHeartbeat = Time.realtimeSinceStartup;
@@ -141,8 +146,9 @@ namespace MockupBleLink
                         recent.Enqueue(DateTime.Now.ToString("HH:mm:ss.fff") + "  " + LastKey);
                         while (recent.Count > 12) recent.Dequeue();
                         Debug.Log("[BLE Raw] " + LastKey);
+                        matching = procedure.HandleKey(packet.key);
                     }
-                    WriteLog(packet);
+                    WriteLog(packet, matching);
                 }
             }
             catch (SocketException error)
@@ -175,12 +181,12 @@ namespace MockupBleLink
             return string.Equals(expected, p.raw_hex, StringComparison.Ordinal);
         }
 
-        void WriteLog(Packet packet)
+        void WriteLog(Packet packet, NormalProcedure.MatchResult matching)
         {
             if (log == null) return;
             try
             {
-                log.WriteLine(JsonUtility.ToJson(new LogEntry { received_utc = DateTime.UtcNow.ToString("O"), packet = packet }));
+                log.WriteLine(JsonUtility.ToJson(new LogEntry { received_utc = DateTime.UtcNow.ToString("O"), packet = packet, matching = matching }));
             }
             catch (Exception error)
             {
@@ -202,7 +208,7 @@ namespace MockupBleLink
             GUILayout.Space(10);
             GUILayout.Label("Received: " + ReceivedCount + "   BLE gaps: " + missingBle + "   UDP gaps: " + missingUdp);
             GUILayout.Label("Last raw input: " + LastKey);
-            GUILayout.Label("Button matching: NOT IMPLEMENTED");
+            procedure.DrawStatus();
             GUILayout.Space(10);
             foreach (string line in recent) GUILayout.Label(line);
             GUILayout.Space(10);

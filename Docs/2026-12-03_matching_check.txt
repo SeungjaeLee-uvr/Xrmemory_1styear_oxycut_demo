@@ -1,0 +1,23 @@
+2026-12-03 — 정상절차 6개 버튼 최소 매칭
+
+구현
+- 실물 KEY 45/40/13/8/14/38 → F1/F2/IGNITING/PRCTRL/PREHEA/CUTTING → 논리 명령 및 모델 노드.
+- 원시 패킷 검증·중복 제거 후에만 동작을 호출. 미배정 키는 기존처럼 원시 기록만 보존.
+- 기존 공정 상태 모델을 복사해 재사용. 예열5초/천공3.25초/모의 절단약16.6초.
+- 모델 버튼 초록(적용)/빨강(거부) 하이라이트, 현재 단계·가스·화염·진행률 표시.
+- key JSONL에 matching 결과와 전후 상태를 추가. 기존 packet 구조 유지.
+
+검증
+- Unity 6000.3.12f1 컴파일 및 NormalProcedureChecks PASS.
+- 6개 모델 노드 존재, 미배정/잘못된 순서/이른 천공·절단 거부, 타이머 완료 및 산소 자동차단 검사 통과.
+- 실제 Unity Play 화면에서 모의 패킷을 송신해 6개 모두 적용, JSONL S1~S6 순서 확인.
+- 실제 화면에서 S4 예열, S6 자동절단 진행, 진행률100%·절단 완료·절단산소 닫힘·이송 정지 확인.
+- 검사 패킷의 device는 SIMULATED_CHECK_NOT_BLE. 실물 BLE 입력으로 간주하지 않음.
+- BLE 검색 브리지는 실행됐지만 현재 XRMemory-R4가 발견되지 않아 GATT 연결·실물 키 수신은 확인 대기.
+
+범위/보존
+- 실제 가공파일, 토치/갠트리 이동·불꽃/슬래그/커프 효과, 종료·알람 키는 이번 최소 매칭 범위 밖.
+- 원본 xrmemory-oxycut-ble 저장소와 펌웨어 변경 없음.
+- 기존 ProjectSettings/ProjectSettings.asset 및 Unity 자동 생성 설정/Packages 잠금 파일은 이번 커밋에서 제외.
+- 실행 검사 증거: ../work/mockup-normal-check/matching-check.log, live-matching.json.
+- 실행 중인 그래프가 없는 프로젝트이므로 graphify 갱신 대상 없음.
