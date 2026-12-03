@@ -1,0 +1,44 @@
+2026-12-03 종료 포함 10개 매칭 검증
+
+대상: MockupBleLink (2026-11-30 신규 독립 프로젝트)
+브랜치: main
+변경 전 기준: df019c36bb70cc1617dc6916fe3b874fc26a6006
+
+10개 매칭 검사: PASS
+Unity 6000.3.12f1 분리 검사 프로젝트에서 NormalProcedureChecks.CheckBatch 실행, exit 0.
+10개 모델 노드, 조기 입력 거부, 예열/천공/절단 타이머, 종료 조건을 검사했다.
+절단산소가 열려 있을 때 F3 거부, 가스가 남은 상태의 시스템 종료 거부,
+완료 후 ESC 확인 요구, S0 초기화, 다음 사이클 시작, 천공 예약 산소 차단도 통과했다.
+로그: /Users/seungjaelee/Documents/ChatGPT/xrm demo/work/mockup-normal-check/shutdown-check.log
+
+실행 앱 전체 순서 검사: PASS (모의 입력)
+실제 실행 중인 새 프로젝트에 합성 UDP 입력 10개를 전달했다.
+사용한 device 표식: SIMULATED_SHUTDOWN_CHECK_NOT_BLE
+KEY:45 [F1] -> BTN_SYSTEM_ACTIVATE / EV_SYSTEM_ENABLED / S1
+KEY:40 [F2] -> BTN_LOAD_ALIGN / EV_CONDITIONS_APPLIED / S2
+KEY:13 [IGNITING] -> BTN_IGNITION / EV_IGNITION_REQUESTED / S3
+KEY:8 [PRCTRL] -> BTN_PREHEAT_OXYGEN / EV_PREHEAT_STARTED / S4
+KEY:14 [PREHEA] -> BTN_PIERCE_START / EV_PIERCE_STARTED / S5
+KEY:38 [CUTTING] -> BTN_AUTO_RUN / EV_CUTTING_STARTED / S6
+KEY:9 [CLOSE] -> BTN_CUTTING_OXYGEN_OFF / EV_CUTTING_OXYGEN_CLOSED / S6
+KEY:25 [F3] -> BTN_PREHEAT_GAS_OFF / EV_PREHEAT_GAS_CLOSED / S6
+KEY:5 [ESC] -> BTN_STOP / EV_STOPPED / S6
+KEY:4 [0 (circular arrow)] -> BTN_SYSTEM_DEACTIVATE / EV_SYSTEM_DISABLED / S0
+화면에서 수신 10개, 누락 0, 종료 후 S0, 모든 가스 닫힘, 화염 없음, 이송 정지를 확인했다.
+원시 로그: /Users/seungjaelee/Library/Application Support/UVR/Mockup BLE Link/RawBleLogs/20261203T040558919_ac083f89c49c40c4b4d10d80b2f3c4ee.jsonl
+요약: /Users/seungjaelee/Documents/ChatGPT/xrm demo/work/mockup-normal-check/live-shutdown.json
+
+실물 목업 연결 확인: PASS (연결 및 F1 입력)
+13:02:31 KST 실물 KEY:45/F1, sequence 1, raw 012d0100 수신.
+BTN_SYSTEM_ACTIVATE 적용, S0 -> S1을 원시 로그와 앱 화면에서 확인했다.
+이 F1 관측은 종료용 4개 추가 직전의 6개 매칭 실행에서 이루어졌다.
+로그: /Users/seungjaelee/Library/Application Support/UVR/Mockup BLE Link/RawBleLogs/20261203T035937605_d531b4f514384807b40cade139078ca4.jsonl
+10개 매칭 적용 후 실제 BLE에 재연결하고 GATT 알림 구독 및 connected 화면을 확인했다.
+재연결 로그: /Users/seungjaelee/Library/Application Support/UVR/Mockup BLE Link/RawBleLogs/20261203T040705821_70217de19d9447489f3966797c19dd13.jsonl
+
+구분 및 남은 확인
+10개 전체 순서 검사는 합성 입력이며 실물 10개 전체를 눌렀다는 의미가 아니다.
+전체 실물 키 순서 입력은 사용자 조작 대기 중이다.
+상태/타이머는 모의 공정이며 실제 화염·센서·축 이동 검사는 포함하지 않는다.
+펌웨어 수정/업로드 없음. 기존 원본 프로젝트 수정 및 원격 push 없음.
+기존 ProjectSettings 변경과 packages-lock.json/자동 생성 설정 파일은 보존하고 커밋에서 제외한다.

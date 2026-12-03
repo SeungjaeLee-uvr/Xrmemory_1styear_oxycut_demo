@@ -1,5 +1,9 @@
 # Source record
 
+## 2026-12-03 — Shutdown extension
+
+The user subsequently requested ten mappings including shutdown. Added source-documented keys 9/25/5/4 and their model nodes, reusing the already imported shutdown guards without changing the state machine. Firmware and the source repository remain unchanged.
+
 ## 2026-12-03
 
 With explicit user authorization, copied `FirstDemoMachine.cs` and `OxyMachine.cs` from source commit `677ec8de1bf3a4e495541eb1b40c44dbfc98c81e`, changing only their namespace to MockupBleLink. Six physical-key/model-node mappings reuse that source's documented normal procedure. The source repository remains untouched. The new receiver logs additive matching results; raw packet fields are preserved.

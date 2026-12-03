@@ -5,17 +5,17 @@ using UnityEngine;
 
 namespace MockupBleLink
 {
-    // Only the six normal-procedure keys are assigned. Other keys remain raw input.
+    // Ten keys cover the normal procedure and shutdown. Other keys remain raw input.
     public sealed class NormalProcedure : MonoBehaviour
     {
-        public static readonly int[] Keys = { 45, 40, 13, 8, 14, 38 };
-        public static readonly string[] ButtonIds = { "BTN_SYSTEM_ACTIVATE", "BTN_LOAD_ALIGN", "BTN_IGNITION", "BTN_PREHEAT_OXYGEN", "BTN_PIERCE_START", "BTN_AUTO_RUN" };
-        public static readonly string[] Nodes = { "Key_F1", "Key_F2", "Btn_Aux1", "Btn_Cut_Preheat", "Btn_Cut_Pierce", "Btn_Cycle_Start" };
-        public static readonly string[] Labels = { "F1 활성화", "F2 조건 적용", "IGNITING 점화", "PRCTRL 예열", "PREHEA 천공", "CUTTING 자동절단" };
+        public static readonly int[] Keys = { 45, 40, 13, 8, 14, 38, 9, 25, 5, 4 };
+        public static readonly string[] ButtonIds = { "BTN_SYSTEM_ACTIVATE", "BTN_LOAD_ALIGN", "BTN_IGNITION", "BTN_PREHEAT_OXYGEN", "BTN_PIERCE_START", "BTN_AUTO_RUN", "BTN_CUTTING_OXYGEN_OFF", "BTN_PREHEAT_GAS_OFF", "BTN_STOP", "BTN_SYSTEM_DEACTIVATE" };
+        public static readonly string[] Nodes = { "Key_F1", "Key_F2", "Btn_Aux1", "Btn_Cut_Preheat", "Btn_Cut_Pierce", "Btn_Cycle_Start", "Btn_Cut_Stop", "Btn_Gas_OFF", "Btn_Jog_Stop", "Btn_Power_OFF" };
+        public static readonly string[] Labels = { "F1 활성화", "F2 조건 적용", "IGNITING 점화", "PRCTRL 예열", "PREHEA 천공", "CUTTING 자동절단", "CLOSE 절단산소 차단", "F3 예열가스 차단", "ESC 정지 확인", "원형 0 시스템 종료" };
         public readonly FirstDemoMachine Machine = new FirstDemoMachine();
         public MatchResult LastResult { get; private set; }
         public int MatchedNodeCount => nodes.Count(x => x != null);
-        Transform[] nodes = new Transform[6];
+        Transform[] nodes = new Transform[Nodes.Length];
         readonly List<Renderer> highlighted = new List<Renderer>();
         readonly List<MaterialPropertyBlock> originalBlocks = new List<MaterialPropertyBlock>();
         float highlightUntil;
@@ -90,9 +90,10 @@ namespace MockupBleLink
             string next = Machine.Expected();
             int index = Array.IndexOf(ButtonIds, next);
             if (index >= 0) GUILayout.Label("다음 입력: " + Labels[index] + "  KEY:" + Keys[index]);
-            if (Machine.Completed) GUILayout.Label("절단산소 자동 차단 · 연료가스 상태 남음 · 재시작은 Play 종료 후 다시 시작");
+            if (Machine.Completed) GUILayout.Label("종료: CLOSE → F3 → ESC → 원형 0 (S0 복귀)");
+            if (Machine.Completed && Machine.FuelGas) GUILayout.Label("절단산소 자동 차단됨 · CLOSE로 차단 확인 가능");
             if (LastResult != null) GUILayout.Label((LastResult.matched ? LastResult.button_id : "미배정 키") + " : " + (LastResult.accepted ? "적용" : LastResult.matched ? "조건 미충족 · 준비 후 재입력" : "원시 기록만"));
-            GUILayout.Label("정상절차 6개 키 매칭 / 모델 노드 " + MatchedNodeCount + "/6");
+            GUILayout.Label("정상절차·종료 " + Keys.Length + "개 키 매칭 / 모델 노드 " + MatchedNodeCount + "/" + Nodes.Length);
         }
 
         static string Open(bool value) => value ? "열림" : "닫힘";

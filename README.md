@@ -1,8 +1,8 @@
 # Mockup BLE Link
 
-기존 OxyCut 데모와 분리한 Unity 프로젝트. 3D 목업과 실물 BLE 입력을 연결하고, 정상절차의 6개 버튼을 모의 공정 상태에 매칭한다.
+기존 OxyCut 데모와 분리한 Unity 프로젝트. 3D 목업과 실물 BLE 입력을 연결하고, 정상절차와 종료의 10개 버튼을 모의 공정 상태에 매칭한다.
 
-**2026-12-03: 정상절차 6개 키 매칭·모델 하이라이트·S0~S6 모의 상태를 추가했다. 실제 BLE 연결/실물 입력 검증은 별도 관측 결과로 구분한다.**
+**2026-12-03: 정상절차·종료 10개 키 매칭·모델 하이라이트·S0~S6 진행과 S0 복귀를 추가했다. 실제 BLE 연결/실물 입력 검증은 별도 관측 결과로 구분한다.**
 
 ## 구성
 
@@ -69,7 +69,7 @@ Unity 없이 원시 출력만 볼 때는 macOS `--monitor-only`, Windows `-Monit
 - `wifi_secrets.h.example`를 `wifi_secrets.h`로 복사한 뒤 기존 두 보드의 AP 설정을 입력해야 한다. 실제 비밀번호는 복사하지 않았다.
 - 보드 업로드는 현재 범위 밖이며 자동 실행 스크립트도 없다.
 
-## 정상절차 최소 매칭 (2026-12-03)
+## 정상절차·종료 최소 매칭 (2026-12-03)
 
 | 실물 KEY | 표기 | 논리 동작 | 3D 모델 노드 |
 |---|---|---|---|
@@ -79,18 +79,22 @@ Unity 없이 원시 출력만 볼 때는 macOS `--monitor-only`, Windows `-Monit
 | 8 | PRCTRL | BTN_PREHEAT_OXYGEN | Btn_Cut_Preheat |
 | 14 | PREHEA | BTN_PIERCE_START | Btn_Cut_Pierce |
 | 38 | CUTTING | BTN_AUTO_RUN | Btn_Cycle_Start |
+| 9 | CLOSE | BTN_CUTTING_OXYGEN_OFF | Btn_Cut_Stop |
+| 25 | F3 | BTN_PREHEAT_GAS_OFF | Btn_Gas_OFF |
+| 5 | ESC | BTN_STOP | Btn_Jog_Stop |
+| 4 | 원형 0 | BTN_SYSTEM_DEACTIVATE | Btn_Power_OFF |
 
 순서: F1 → F2 → IGNITING → PRCTRL → 예열 완료(5초) → PREHEA → 천공 완료(3.25초) → CUTTING → 진행률 100%(약 16.6초).
 이른 입력은 거부하고 준비 후 다시 눌러야 한다. 중복·역순 원시 패킷은 기존 수신기에서 차단하며, BLE 재연결만으로 공정이 초기화되지 않는다.
-모의 절단 완료 시 절단산소는 자동 차단하고 이송은 정지한다. 연료가스 상태는 남는다. 새 시도는 Play를 종료하고 다시 시작한다.
+모의 절단 완료 시 절단산소는 자동 차단하고 이송은 정지한다. 연료가스·예열산소·화염 상태는 남는다. 종료 순서는 CLOSE(9) → F3(25) → ESC(5) → 원형 0(4)이다. 완료 후 CLOSE는 이미 닫힌 절단산소의 차단 확인이며, 화면의 다음 필수 입력은 F3다. F3로 예열가스와 화염을 끄고 ESC로 정지를 확인한 후 원형 0을 누르면 S0로 복귀한다. Play 재시작 없이 다음 시도를 시작할 수 있다. 절단산소가 열린 동안의 F3, 가스가 남았거나 완료 후 ESC 확인 전의 시스템 종료는 거부한다.
 
-화면의 공정·가스·화염·진행률은 모의 값이다. 이번 최소 매칭에는 실제 가공 파일 로드, 토치/갠트리 이동, 불꽃/슬래그/커프 효과, 3D 버튼 클릭 입력, 종료/알람 키 매칭이 없다.
+화면의 공정·가스·화염·진행률은 모의 값이다. 이번 최소 매칭에는 실제 가공 파일 로드, 토치/갠트리 이동, 불꽃/슬래그/커프 효과, 3D 버튼 클릭 입력, 알람 키 매칭이 없다.
 점화의 Btn_Aux1은 기존 가상 모델 대응을 재사용한 것으로 실물 패널 위치 보정값이 아니다.
 원시 JSONL의 key 기록에 matching(논리 ID, 모델 노드, 적용/거부 결과, 전후 상태)을 추가하며 기존 packet 필드는 유지한다.
 
-Unity 메뉴 `Mockup BLE → Check Normal Procedure`는 Play를 멈춘 상태에서 6개 모델 노드·입력 순서·대기 조건·완료를 검사한다. 검사 전에 편집 중인 씬의 저장 여부를 확인하고 연결 씬을 연다.
+Unity 메뉴 `Mockup BLE → Check Normal Procedure`는 Play를 멈춘 상태에서 10개 모델 노드·입력 순서·대기 조건·완료·종료 조건·S0 복귀·재시작·천공 중 차단을 검사한다. 검사 전에 편집 중인 씬의 저장 여부를 확인하고 연결 씬을 연다.
 [버튼 매칭 검토 목록](Docs/BUTTON_MATCHING_PLAN.md)의 나머지 후보는 미반영이며 이 문서는 실행 코드가 읽지 않는다.
 
 원본과 분리 범위는 [출처 기록](Docs/PROVENANCE.md)을 참고한다.
 
-구현 참고 문서: [Bleak client](https://bleak.readthedocs.io/en/stable/api/client.html), [Bleak scanner](https://bleak.readthedocs.io/en/stable/api/scanner.html). 실제 장치·런타임 동작은 검증 전이다.
+구현 참고 문서: [Bleak client](https://bleak.readthedocs.io/en/stable/api/client.html), [Bleak scanner](https://bleak.readthedocs.io/en/stable/api/scanner.html). 실제 연결과 실물 키 수신은 2026-12-03 관측했으며, 검사 범위와 결과는 Docs의 날짜별 기록을 따른다.
