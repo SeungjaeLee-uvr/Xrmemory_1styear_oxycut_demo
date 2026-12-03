@@ -25,6 +25,7 @@ namespace MockupBleLink.Editor
         double startedAt;
         double startedGameTime;
         string stopReason;
+        RecordingAudioCapture audioCapture;
         static SixViewRecordingWindow activeWindow;
 
         static string OutputRoot => Path.GetFullPath(Path.Combine(Application.dataPath, "../Recordings"));
@@ -114,6 +115,13 @@ namespace MockupBleLink.Editor
         void Monitor()
         {
             if (!recording) return;
+            if (audioCapture) bufferedAudio.Add(audioCapture.Drain());
+            if (!audioCapture || audioCapture.Failure != null || AudioSettings.outputSampleRate != bufferedAudio.SampleRate)
+            {
+                stopReason = audioCapture ? audioCapture.Failure ?? "오디오 장치 설정이 변경됐습니다." : "오디오 수집기가 해제됐습니다.";
+                StopRecording();
+                return;
+            }
             if (memory.Full)
             {
                 stopReason = "메모리 한도에 도달해 녹화를 종료했습니다. ";
@@ -192,6 +200,8 @@ namespace MockupBleLink.Editor
 
                 if (AudioSettings.speakerMode != AudioSpeakerMode.Mono && AudioSettings.speakerMode != AudioSpeakerMode.Stereo)
                     throw new InvalidOperationException("MP4 녹화에는 Mono 또는 Stereo 오디오 설정이 필요합니다.");
+                var listener = UnityEngine.Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None).FirstOrDefault(a => a.isActiveAndEnabled);
+                if (!listener) throw new InvalidOperationException("활성 AudioListener가 없어 앱 소리를 수집할 수 없습니다.");
                 int memoryMB = SystemInfo.systemMemorySize > 0 ? Mathf.Clamp(SystemInfo.systemMemorySize / 4, 512, 4096) : 1024;
                 memory = new RecordingMemoryBudget((long)memoryMB * 1048576);
                 bufferedAudio = new BufferedRecordingAudio(memory, AudioSettings.outputSampleRate, (ushort)(AudioSettings.speakerMode == AudioSpeakerMode.Mono ? 1 : 2));
@@ -218,8 +228,8 @@ namespace MockupBleLink.Editor
                     capture.Movie.Enabled = true;
                     capture.Movie.ImageInputSettings = input;
                     capture.Movie.CaptureAlpha = false;
-                    // 앱 오디오는 한 번만 수집하고 저장할 때 6개 영상에 공통으로 넣는다.
-                    capture.Movie.CaptureAudio = i == 5;
+                    // Recorder의 AudioRenderer는 스피커를 끄므로 Listener에서 따로 수집한다.
+                    capture.Movie.CaptureAudio = false;
                     capture.Buffer = new BufferedMovie(input.OutputWidth, input.OutputHeight, memory, bufferedAudio);
                     capture.Movie.EncoderSettings = new DeferredMovieEncoderSettings { Buffer = capture.Buffer };
                     capture.Movie.OutputFile = Path.Combine(lastFolder, capture.Name);
@@ -240,6 +250,9 @@ namespace MockupBleLink.Editor
                     if (!capture.Controller.StartRecording())
                         throw new InvalidOperationException(capture.Name + " 녹화 시작 실패. Console을 확인하세요.");
 
+                audioCapture = listener.gameObject.AddComponent<RecordingAudioCapture>();
+                audioCapture.hideFlags = HideFlags.HideAndDontSave;
+                audioCapture.Begin(bufferedAudio.SampleRate, bufferedAudio.Channels);
                 recording = true;
                 startedAt = EditorApplication.timeSinceStartup;
                 startedGameTime = Time.unscaledTimeAsDouble;
@@ -319,6 +332,12 @@ namespace MockupBleLink.Editor
         bool ReleaseCaptures()
         {
             recording = false;
+            if (audioCapture)
+            {
+                bufferedAudio.Add(audioCapture.Drain(stop: true));
+                DestroyImmediate(audioCapture);
+                audioCapture = null;
+            }
             bool success = true;
             // 모든 인코더를 먼저 마감한 후 입력 카메라와 텍스처를 해제한다.
             foreach (var capture in captures)

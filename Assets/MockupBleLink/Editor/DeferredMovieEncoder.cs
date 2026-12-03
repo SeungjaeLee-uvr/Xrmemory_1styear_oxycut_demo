@@ -38,10 +38,10 @@ namespace MockupBleLink.Editor
         public BufferedRecordingAudio(RecordingMemoryBudget budget, int sampleRate, ushort channels)
         { this.budget = budget; SampleRate = sampleRate; Channels = channels; }
 
-        public void Add(NativeArray<float> samples)
+        public void Add(float[] samples)
         {
             if (samples.Length == 0 || !budget.Reserve((long)samples.Length * sizeof(float))) return;
-            blocks.Add(samples.ToArray());
+            blocks.Add(samples);
         }
 
         public sealed class Cursor
@@ -118,8 +118,6 @@ namespace MockupBleLink.Editor
                 finally { CompressionWorkers.Release(); }
             });
         }
-
-        public void AddAudio(NativeArray<float> samples) { audio.Add(samples); }
 
         void CollectFrame()
         {
@@ -219,7 +217,7 @@ namespace MockupBleLink.Editor
         public string Extension => "mp4";
         public EncoderCoordinateConvention CoordinateConvention => EncoderCoordinateConvention.OriginIsBottomLeft;
         public bool CanCaptureAlpha => false;
-        public bool CanCaptureAudio => true;
+        public bool CanCaptureAudio => false;
         public TextureFormat GetTextureFormat(bool inputContainsAlpha) => TextureFormat.RGBA32;
         public bool SupportsCurrentPlatform() => Application.platform == RuntimePlatform.OSXEditor || Application.platform == RuntimePlatform.WindowsEditor;
         public void ValidateRecording(RecordingContext context, List<string> errors, List<string> warnings)
@@ -235,7 +233,7 @@ namespace MockupBleLink.Editor
         BufferedMovie buffer;
         public void OpenStream(IEncoderSettings settings, RecordingContext context) { buffer = ((DeferredMovieEncoderSettings)settings).Buffer; }
         public void AddVideoFrame(NativeArray<byte> bytes, MediaTime time) { buffer.AddVideo(bytes, time); }
-        public void AddAudioFrame(NativeArray<float> bytes) { buffer.AddAudio(bytes); }
+        public void AddAudioFrame(NativeArray<float> bytes) { }
         public void CloseStream() { buffer?.Complete(); }
     }
 }

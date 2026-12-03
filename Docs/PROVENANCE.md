@@ -1,5 +1,11 @@
 # Source record
 
+## 2026-12-03 — Keep live audio audible during recording
+
+The user clarified that the app becomes silent while recording. Recorder 5.1.8 AudioInput calls AudioRenderer.Start, which Unity documents as silencing live output. Disabled Recorder audio capture and added a temporary listener-side OnAudioFilterRead tap that leaves output untouched, transfers PCM through a bounded ring buffer, and feeds the existing deferred MP4 audio buffer once. This replaces the audio path from local `main` commit `2244d41`.
+
+Read-only inspection of existing `Recordings/20261203_140316_574_b4c3c9/game.mp4` found 48 kHz stereo AAC, 56.233 seconds, and non-silent samples (peak -19.6 dB). This is evidence about the previous file, not a new recording test. Unity 6000.3.12f1 script compilation and scoped diff checks passed. New recording/listening and hardware tests remain skipped per the user’s standing instruction.
+
 ## 2026-12-03 — Deferred MP4 export
 
 The user reported recording stalls and requested saving once after recording, explicitly retaining 1080p/30fps. The six-view recorder now collects JPEG-compressed frames in memory with bounded background work; it records application audio once. All capture sessions stop before MediaEncoder writes the six MP4 files sequentially. Capture timestamps drive fixed-30fps export with repeated frames for capture gaps. A RAM budget ends capture and saves before unbounded growth. R/E and H behavior from local `main` commit `4fe5032` remain unchanged. Recording/playback/synchronization/performance tests remain skipped at the user's request; no measured speedup is claimed.
