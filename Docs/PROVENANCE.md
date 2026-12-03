@@ -1,5 +1,11 @@
 # Source record
 
+## 2026-12-03 — Three recording views
+
+Replaced the six directional recordings with `panel.mp4` (front-on CNC control panel close-up), `game.mp4` (current Game view), and `isometric.mp4` (whole-machine orthographic isometric view). The panel camera follows its moving model parent, frames the panel without the stand, and temporarily selects the visible screen-text face for each recording camera. The isometric camera uses equal world-axis contributions and whole-machine bounds. Menu, HUD, file counts, and documentation now describe three views; 1080p/30fps settings, deferred export, R/E, and H remain. Live-audio fix is preserved from local `main` commit `02f1c0c`.
+
+Recording/playback/visual legibility/performance tests remain skipped per the user’s standing request. The saved model hierarchy was used to identify the CNC panel and screen text placement. Unity 6000.3.12f1 script compilation and scoped diff checks passed.
+
 ## 2026-12-03 — Keep live audio audible during recording
 
 The user clarified that the app becomes silent while recording. Recorder 5.1.8 AudioInput calls AudioRenderer.Start, which Unity documents as silencing live output. Disabled Recorder audio capture and added a temporary listener-side OnAudioFilterRead tap that leaves output untouched, transfers PCM through a bounded ring buffer, and feeds the existing deferred MP4 audio buffer once. This replaces the audio path from local `main` commit `2244d41`.

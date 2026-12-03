@@ -51,7 +51,7 @@ namespace MockupBleLink
             GUI.color = new Color(0.04f, 0.06f, 0.09f, 0.96f);
             GUI.DrawTexture(panel, Texture2D.whiteTexture);
             GUI.color = Color.white;
-            GUI.Label(new Rect(panel.x + 10, panel.y + 5, panel.width - 20, 22), recording ? "● 6개 뷰 메모리 수집 중" : saving ? "6개 뷰 MP4 저장 중 / 대기" : "6개 뷰 MP4 녹화", label);
+            GUI.Label(new Rect(panel.x + 10, panel.y + 5, panel.width - 20, 22), recording ? "● 3개 뷰 메모리 수집 중" : saving ? "3개 뷰 MP4 저장 중 / 대기" : "3개 뷰 MP4 녹화", label);
             float width = (panel.width - 26) / 2;
             GUI.enabled = !recording && !saving && StartRequested != null;
             if (GUI.Button(new Rect(panel.x + 10, panel.y + 30, width, 32), "녹화 시작 [R]", button))

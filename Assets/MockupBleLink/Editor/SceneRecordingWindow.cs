@@ -10,10 +10,10 @@ using UnityEngine;
 namespace MockupBleLink.Editor
 {
     // shortcut: Unity Recorder는 Editor 전용. 배포 앱에서 녹화가 필요하면 런타임 인코더로 교체한다.
-    public sealed class SixViewRecordingWindow : EditorWindow
+    public sealed class SceneRecordingWindow : EditorWindow
     {
         const int Width = 1920, Height = 1080, FramesPerSecond = 30;
-        static readonly string[] ViewNames = { "front", "back", "left", "right", "top", "game" };
+        static readonly string[] ViewNames = { "panel", "game", "isometric" };
         static readonly List<Capture> captures = new List<Capture>();
         static RecordingMemoryBudget memory;
         static BufferedRecordingAudio bufferedAudio;
@@ -26,7 +26,9 @@ namespace MockupBleLink.Editor
         double startedGameTime;
         string stopReason;
         RecordingAudioCapture audioCapture;
-        static SixViewRecordingWindow activeWindow;
+        Renderer panelTextFront, panelTextBack;
+        bool textVisibilityOverridden, frontWasEnabled, backWasEnabled;
+        static SceneRecordingWindow activeWindow;
 
         static string OutputRoot => Path.GetFullPath(Path.Combine(Application.dataPath, "../Recordings"));
 
@@ -38,14 +40,14 @@ namespace MockupBleLink.Editor
             SceneRecordingControls.StopRequested = () => EditorApplication.delayCall += StopFromGame;
             SceneRecordingControls.IsRecording = () => activeWindow && activeWindow.recording;
             SceneRecordingControls.IsSaving = () => activeWindow && (activeWindow.saving || (!activeWindow.recording && captures.Count > 0));
-            SceneRecordingControls.Status = () => activeWindow ? activeWindow.message : "R 시작 · E 종료 · 전후좌우·상단·Game";
+            SceneRecordingControls.Status = () => activeWindow ? activeWindow.message : "R 시작 · E 종료 · 조작반·Game·등각";
         }
 
         static void StartFromGame()
         {
             if (!EditorApplication.isPlaying || EditorApplication.isPaused) return;
             // 창을 띄우지 않아 Game 뷰를 가리거나 키보드 포커스를 빼앗지 않는다.
-            if (!activeWindow) activeWindow = CreateInstance<SixViewRecordingWindow>();
+            if (!activeWindow) activeWindow = CreateInstance<SceneRecordingWindow>();
             activeWindow.StartRecording();
         }
 
@@ -65,16 +67,16 @@ namespace MockupBleLink.Editor
             public BufferedMovie Buffer;
         }
 
-        [MenuItem("Mockup BLE/6개 뷰 녹화")]
+        [MenuItem("Mockup BLE/3개 뷰 녹화")]
         static void Open()
         {
-            GetWindow<SixViewRecordingWindow>("6개 뷰 녹화").Show();
+            GetWindow<SceneRecordingWindow>("3개 뷰 녹화").Show();
         }
 
         [MenuItem("Mockup BLE/녹화 시작·종료 _F9")]
         static void Toggle()
         {
-            var window = GetWindow<SixViewRecordingWindow>("6개 뷰 녹화");
+            var window = GetWindow<SceneRecordingWindow>("3개 뷰 녹화");
             if (window.recording) window.StopRecording();
             else window.StartRecording();
         }
@@ -138,13 +140,13 @@ namespace MockupBleLink.Editor
 
         void OnGUI()
         {
-            EditorGUILayout.LabelField("전·후·좌·우·위 + 현재 Game 뷰", EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox("6개 뷰를 메모리에 수집하고, 종료 후 MP4로 한 번에 저장합니다. 저장이 끝날 때까지 기다려 주세요.\nGame 화면: R 시작 · E 종료 후 저장 · F9 시작/종료", MessageType.Info);
+            EditorGUILayout.LabelField("조작반 확대 + 현재 Game + 전체 등각 뷰", EditorStyles.boldLabel);
+            EditorGUILayout.HelpBox("3개 뷰를 메모리에 수집하고, 종료 후 MP4로 한 번에 저장합니다. 저장이 끝날 때까지 기다려 주세요.\nGame 화면: R 시작 · E 종료 후 저장 · F9 시작/종료", MessageType.Info);
             if (recording)
                 EditorGUILayout.LabelField("● 녹화 중", TimeSpan.FromSeconds(EditorApplication.timeSinceStartup - startedAt).ToString(@"hh\:mm\:ss"));
             using (new EditorGUI.DisabledScope(saving || (!recording && (captures.Count > 0 || !EditorApplication.isPlaying || EditorApplication.isPaused))))
             {
-                if (GUILayout.Button(recording ? "6개 뷰 녹화 종료" : "6개 뷰 녹화 시작", GUILayout.Height(36)))
+                if (GUILayout.Button(recording ? "3개 뷰 녹화 종료" : "3개 뷰 녹화 시작", GUILayout.Height(36)))
                 {
                     if (recording) StopRecording();
                     else StartRecording();
@@ -186,10 +188,20 @@ namespace MockupBleLink.Editor
                 if (Time.captureFramerate != 0)
                     throw new InvalidOperationException("다른 고정 프레임 녹화를 먼저 종료하세요.");
 
+                var nodes = app.modelRoot.GetComponentsInChildren<Transform>(true);
+                var panel = nodes.FirstOrDefault(t => t.name == "CNC_ControlPanel");
+                if (!panel) throw new InvalidOperationException("확대 촬영할 CNC 조작반을 찾을 수 없습니다.");
+                var panelRenderers = panel.GetComponentsInChildren<Renderer>(true);
+                panelTextFront = panelRenderers.FirstOrDefault(r => r.name == "CNC_Screen_Text_Front");
+                panelTextBack = panelRenderers.FirstOrDefault(r => r.name == "CNC_Screen_Text_Back");
+                if (!panelTextFront || !panelTextBack)
+                    throw new InvalidOperationException("조작반 화면 글자가 초기화된 뒤 녹화를 시작하세요.");
+                var panelBounds = ModelBounds(panel);
+                var panelOutward = -panelTextFront.transform.forward;
                 var bounds = ModelBounds(app.modelRoot);
                 var front = FrontDirection(app.modelRoot, bounds.center);
                 var right = Vector3.Cross(Vector3.up, -front).normalized;
-                var directions = new[] { front, -front, -right, right, Vector3.up };
+                var isometric = (front + right + Vector3.up).normalized;
                 EditorApplication.ExecuteMenuItem("Window/General/Game");
                 var gameSize = Handles.GetMainGameViewSize();
                 if (gameSize.x < 2 || gameSize.y < 2)
@@ -215,13 +227,18 @@ namespace MockupBleLink.Editor
                     var capture = new Capture { Name = ViewNames[i], File = Path.Combine(lastFolder, ViewNames[i] + ".mp4") };
                     captures.Add(capture);
                     ImageInputSettings input;
-                    if (i < 5)
+                    if (capture.Name == "game")
+                        input = new GameViewInputSettings { OutputWidth = gameWidth, OutputHeight = gameHeight };
+                    else
                     {
-                        CreateCamera(capture, main, bounds, directions[i], i == 4 ? -front : Vector3.up);
+                        bool closeup = capture.Name == "panel";
+                        CreateCamera(capture, main, closeup ? panelBounds : bounds,
+                            closeup ? panelOutward : isometric, closeup ? panelTextFront.transform.up : Vector3.up,
+                            closeup ? 1.04f : 1.12f);
+                        // 조작반은 갠트리와 함께 움직인다. 카메라도 같은 변환을 따라간다.
+                        if (closeup) capture.Camera.transform.SetParent(panel, true);
                         input = new RenderTextureInputSettings { RenderTexture = capture.Texture };
                     }
-                    else
-                        input = new GameViewInputSettings { OutputWidth = gameWidth, OutputHeight = gameHeight };
 
                     capture.Movie = CreateInstance<MovieRecorderSettings>();
                     capture.Movie.name = "XRMemory_" + capture.Name;
@@ -254,9 +271,11 @@ namespace MockupBleLink.Editor
                 audioCapture.hideFlags = HideFlags.HideAndDontSave;
                 audioCapture.Begin(bufferedAudio.SampleRate, bufferedAudio.Channels);
                 recording = true;
+                Camera.onPreCull += PrepareScreenText;
+                Camera.onPostRender += RestoreScreenText;
                 startedAt = EditorApplication.timeSinceStartup;
                 startedGameTime = Time.unscaledTimeAsDouble;
-                message = "6개 뷰 메모리 수집 중 · E 종료 후 MP4 저장";
+                message = "3개 뷰 메모리 수집 중 · E 종료 후 MP4 저장";
                 Debug.Log("[XRMemory Recording] 녹화 시작: " + lastFolder);
             }
             catch (Exception e)
@@ -303,13 +322,13 @@ namespace MockupBleLink.Editor
                     int index = i;
                     var capture = captures[i];
                     if (!capture.Buffer.Saved && capture.Buffer.FrameCount == 0) continue;
-                    message = $"MP4 저장 중 {i + 1}/6 · {capture.Name}";
-                    EditorUtility.DisplayProgressBar("6개 뷰 MP4 일괄 저장", message, (float)i / captures.Count);
+                    message = $"MP4 저장 중 {i + 1}/{captures.Count} · {capture.Name}";
+                    EditorUtility.DisplayProgressBar("3개 뷰 MP4 일괄 저장", message, (float)i / captures.Count);
                     capture.Buffer.Save(capture.File, recordedDuration, FramesPerSecond,
-                        progress => EditorUtility.DisplayProgressBar("6개 뷰 MP4 일괄 저장", message, (index + progress) / captures.Count));
+                        progress => EditorUtility.DisplayProgressBar("3개 뷰 MP4 일괄 저장", message, (index + progress) / captures.Count));
                 }
                 var missing = captures.Where(c => !c.Buffer.Saved).Select(c => c.Name).ToArray();
-                message = stopReason + $"MP4 {captures.Count - missing.Length}/6개 저장 완료: " + lastFolder;
+                message = stopReason + $"MP4 {captures.Count - missing.Length}/{captures.Count}개 저장 완료: " + lastFolder;
                 if (missing.Length > 0) message += " · 수집된 프레임이 없는 뷰: " + string.Join(", ", missing);
                 if (dropped > 0) message += $" · 부하로 생략한 프레임 {dropped}개는 직전 화면을 반복해 채움";
                 captures.Clear();
@@ -332,6 +351,9 @@ namespace MockupBleLink.Editor
         bool ReleaseCaptures()
         {
             recording = false;
+            Camera.onPreCull -= PrepareScreenText;
+            Camera.onPostRender -= RestoreScreenText;
+            RestoreScreenText(null);
             if (audioCapture)
             {
                 bufferedAudio.Add(audioCapture.Drain(stop: true));
@@ -354,6 +376,26 @@ namespace MockupBleLink.Editor
                 if (capture.Settings) DestroyImmediate(capture.Settings);
             }
             return success;
+        }
+
+        // 원본은 Game 카메라 쪽 글자만 켠다. 녹화 카메라는 자기 시점의 면을 켜고 즉시 복원한다.
+        void PrepareScreenText(Camera camera)
+        {
+            if (!recording || !panelTextFront || !panelTextBack || !captures.Any(c => c.Camera == camera)) return;
+            frontWasEnabled = panelTextFront.enabled;
+            backWasEnabled = panelTextBack.enabled;
+            textVisibilityOverridden = true;
+            bool front = Vector3.Dot(camera.transform.position - panelTextFront.transform.position, -panelTextFront.transform.forward) >= 0;
+            panelTextFront.enabled = front;
+            panelTextBack.enabled = !front;
+        }
+
+        void RestoreScreenText(Camera camera)
+        {
+            if (!textVisibilityOverridden || (camera && !captures.Any(c => c.Camera == camera))) return;
+            if (panelTextFront) panelTextFront.enabled = frontWasEnabled;
+            if (panelTextBack) panelTextBack.enabled = backWasEnabled;
+            textVisibilityOverridden = false;
         }
 
         static Bounds ModelBounds(Transform model)
@@ -379,7 +421,7 @@ namespace MockupBleLink.Editor
                 : Vector3.forward * Mathf.Sign(direction.z);
         }
 
-        static void CreateCamera(Capture capture, Camera main, Bounds bounds, Vector3 outward, Vector3 up)
+        static void CreateCamera(Capture capture, Camera main, Bounds bounds, Vector3 outward, Vector3 up, float margin)
         {
             var go = new GameObject("Recording_" + capture.Name) { hideFlags = HideFlags.HideAndDontSave };
             capture.Camera = go.AddComponent<Camera>();
@@ -396,7 +438,7 @@ namespace MockupBleLink.Editor
             float horizontal = ProjectExtent(extents, camera.transform.right);
             float vertical = ProjectExtent(extents, camera.transform.up);
             float depth = ProjectExtent(extents, camera.transform.forward);
-            camera.orthographicSize = Mathf.Max(vertical, horizontal / camera.aspect) * 1.12f;
+            camera.orthographicSize = Mathf.Max(vertical, horizontal / camera.aspect) * margin;
             float distance = bounds.size.magnitude + 1f;
             camera.transform.position = bounds.center + outward * distance;
             camera.nearClipPlane = Mathf.Max(0.01f, distance - depth - 1f);
