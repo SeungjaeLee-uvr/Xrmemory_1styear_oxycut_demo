@@ -320,6 +320,9 @@ namespace XRMemory
         }
 
         // ---------------- 매 프레임 ----------------
+        // Play 중 스크립트를 리로드해 이전 E 매핑이 메모리에 남아 있어도 녹화 종료와 겹치지 않는다.
+        static string ButtonKey(ButtonDef button) => button.button_id == "BTN_ALWAYS_SHUT" && button.key == "E" ? "F8" : button.key;
+
         void Update()
         {
             while (udp != null && udp.Inbox.TryDequeue(out var msg))
@@ -335,12 +338,15 @@ namespace XRMemory
             }
             if (GUIUtility.keyboardControl == 0)
             {
-                foreach (var b in map.buttons) if (InputCompat.KeyDown(b.key)) Press(b.button_id, "KEY");
+#if UNITY_EDITOR
+                MockupBleLink.SceneRecordingControls.HandleKeys();
+#endif
+                foreach (var b in map.buttons) if (InputCompat.KeyDown(ButtonKey(b))) Press(b.button_id, "KEY");
                 if (map.signals != null) foreach (var s in map.signals) if (InputCompat.KeyDown(s.key)) Signal(s, "KEY");
                 if (InputCompat.KeyDown("G")) expertGuide = !expertGuide;
                 if (InputCompat.KeyDown("H")) showHud = !showHud;
                 if (InputCompat.KeyDown("V")) { viewIdx = (viewIdx + 1) % viewOrder.Length; FlyTo(viewOrder[viewIdx]); }
-                if (InputCompat.KeyDown("R")) ResetSession();
+                if (InputCompat.Shift && InputCompat.KeyDown("R")) ResetSession();
                 if (InputCompat.KeyDown("T")) { autoDemo = !autoDemo; autoT = 0; Flash(autoDemo ? "자동 시연: 숙련자 기준 정상 절차를 자동으로 진행합니다." : "자동 시연 종료"); }
                 if (InputCompat.KeyDown("M")) { studio = !studio; if (studio) { autoCam = true; pip = true; } Flash(studio ? "스튜디오(대형화면) 모드 — M 운영 화면으로" : "운영 화면 — M 스튜디오 모드"); }
                 if (InputCompat.KeyDown("F11")) SetFullscreen(Screen.fullScreenMode == FullScreenMode.Windowed);
@@ -727,6 +733,9 @@ namespace XRMemory
         bool OverHud(Vector2 mouse)
         {
             if (!showHud) return false;
+#if UNITY_EDITOR
+            if (MockupBleLink.SceneRecordingControls.Contains(mouse)) return true;
+#endif
             var p = new Vector2(mouse.x, Screen.height - mouse.y) / S;
             return leftR.Contains(p) || rightR.Contains(p) || bottomR.Contains(p) || (showField && fieldR.Contains(p));
         }
@@ -743,6 +752,17 @@ namespace XRMemory
         void OnGUI()
         {
             GUI.matrix = Matrix4x4.Scale(new Vector3(S, S, 1f));
+            try { DrawHud(); }
+            finally
+            {
+#if UNITY_EDITOR
+                if (showHud) MockupBleLink.SceneRecordingControls.Draw();
+#endif
+            }
+        }
+
+        void DrawHud()
+        {
             float W = Screen.width / S, H = Screen.height / S;
             if (!showHud) { if (!studio) GUI.Label(new Rect(10, 10, 400, 24), "H: 화면 표시"); return; }
             if (studio) { StudioGUI(W, H); return; }
@@ -789,7 +809,7 @@ namespace XRMemory
                 }
                 var c = GUI.backgroundColor;
                 if (expertGuide && b.button_id == exp) GUI.backgroundColor = new Color(0.4f, 0.85f, 1f);
-                if (GUILayout.Button($"[{b.key}] {b.ko}   <size=11><color=#bbbbbb>{b.physical}</color></size>", btn, GUILayout.Height(24))) Press(b.button_id, "GUI");
+                if (GUILayout.Button($"[{ButtonKey(b)}] {b.ko}   <size=11><color=#bbbbbb>{b.physical}</color></size>", btn, GUILayout.Height(24))) Press(b.button_id, "GUI");
                 GUI.backgroundColor = c;
             }
             if (map.signals != null)
@@ -822,7 +842,7 @@ namespace XRMemory
             whyText = GUILayout.TextField(whyText, GUILayout.Width(360));
             if (GUILayout.Button("기록", GUILayout.Width(70)) && whyText.Trim().Length > 0) { udp?.Send(log.Why(whyText.Trim())); whyText = ""; GUIUtility.keyboardControl = 0; }
             GUILayout.EndHorizontal();
-            GUILayout.Label("T 자동 시연 · D 현장 데이터 · M 스튜디오 · C 카메라 자동 · L 영상 단계 연동 · G 안내 · V 시점 · R 새 세션 · H 숨김 · F11 전체화면\n우클릭 드래그 회전 · 휠 확대 · 가운데 드래그 이동", small);
+            GUILayout.Label("T 자동 시연 · D 현장 데이터 · M 스튜디오 · C 카메라 자동 · L 영상 단계 연동 · G 안내 · V 시점 · Shift+R 새 세션 · H 숨김 · F11 전체화면\n우클릭 드래그 회전 · 휠 확대 · 가운데 드래그 이동", small);
             GUILayout.EndArea();
 
             // ===== 아래: 이벤트 History =====
@@ -861,7 +881,7 @@ namespace XRMemory
             GUI.Label(new Rect(bx + 26, 20, bw - 40, 30), $"<color=#9fdcff>현재 {M.State} {stKo}{(M.Phase != "" ? " · 종료 " + M.Phase : "")}</color>   <size=15><color=#aaaaaa>STARFIRE SF-2100C 산소절단 · 2026-10-29 신원스틸 촬영 대본</color></size>", st(GUI.skin.label, 19));
             GUI.Label(new Rect(bx + 26, 50, bw - 40, 48), $"<b>{(step != null ? step.title : gk)}</b>", st(GUI.skin.label, 34, FontStyle.Normal, Color.white));
             string next;
-            if (exp != null && btnById.TryGetValue(exp, out var bd)) next = $"다음 조작 ▶ <b><color=#66e0ff>{bd.ko}</color></b>   <color=#cccccc>{bd.physical}</color>   <size=16><color=#888888>[{bd.key}]</color></size>";
+            if (exp != null && btnById.TryGetValue(exp, out var bd)) next = $"다음 조작 ▶ <b><color=#66e0ff>{bd.ko}</color></b>   <color=#cccccc>{bd.physical}</color>   <size=16><color=#888888>[{ButtonKey(bd)}]</color></size>";
             else if (M.B("preheating_active") && !M.B("preheat_ready")) next = "<color=#ffb347>예열 중 — 강판이 밝은 체리색이 될 때까지 대기</color>";
             else if (M.B("piercing_active") && !M.B("pierce_complete")) next = "<color=#ffb347>천공 중 — 관통(토치 하강 신호) 대기</color>";
             else if (M.B("cutting_active")) next = "<color=#ffb347>자동 절단 진행 — 경로·불꽃 상태 관찰</color>";
@@ -891,7 +911,7 @@ namespace XRMemory
                 GUI.Label(new Rect(lx + 20, ly - 2, 80, 24), l.ko, st(GUI.skin.label, 15, FontStyle.Normal, l.on ? Color.white : new Color(0.6f, 0.6f, 0.6f)));
                 lx += 98;
             }
-            GUI.Label(new Rect(20, ly + 22, 1100, 22), "<color=#888888>M 운영 화면 · F11 전체화면 · C 카메라 자동 " + (autoCam ? "켬" : "끔") + " · P 현장 영상 · T 자동 시연 · R 새 세션 · H 숨김</color>", st(GUI.skin.label, 13));
+            GUI.Label(new Rect(20, ly + 22, 1100, 22), "<color=#888888>M 운영 화면 · F11 전체화면 · C 카메라 자동 " + (autoCam ? "켬" : "끔") + " · P 현장 영상 · T 자동 시연 · Shift+R 새 세션 · H 숨김</color>", st(GUI.skin.label, 13));
 
             // 10/29 현장 영상 PiP (오른쪽 아래)
             if (pip && field != null)

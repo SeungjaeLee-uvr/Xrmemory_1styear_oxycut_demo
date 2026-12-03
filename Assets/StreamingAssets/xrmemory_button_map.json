@@ -152,7 +152,7 @@
    "panel_zone": "SYSTEM_CONTROL_ZONE",
    "ko": "비상 전체 차단(Always Shut)",
    "physical": "Always Shut",
-   "key": "E",
+   "key": "F8",
    "group": "ALARM",
    "transition": "ESD"
   }

@@ -20,8 +20,32 @@ namespace MockupBleLink.Editor
         [SerializeField] string message = "Play 모드에서 녹화를 시작하세요.";
         bool recording;
         double startedAt;
+        static SixViewRecordingWindow activeWindow;
 
         static string OutputRoot => Path.GetFullPath(Path.Combine(Application.dataPath, "../Recordings"));
+
+        [InitializeOnLoadMethod]
+        static void BindGameControls()
+        {
+            // GUI 이벤트 안에서 창/녹화 세션을 생성하지 않도록 다음 Editor tick에 처리한다.
+            SceneRecordingControls.StartRequested = () => EditorApplication.delayCall += StartFromGame;
+            SceneRecordingControls.StopRequested = () => EditorApplication.delayCall += StopFromGame;
+            SceneRecordingControls.IsRecording = () => activeWindow && activeWindow.recording;
+            SceneRecordingControls.Status = () => activeWindow ? activeWindow.message : "R 시작 · E 종료 · 전후좌우·상단·Game";
+        }
+
+        static void StartFromGame()
+        {
+            if (!EditorApplication.isPlaying || EditorApplication.isPaused) return;
+            // 창을 띄우지 않아 Game 뷰를 가리거나 키보드 포커스를 빼앗지 않는다.
+            if (!activeWindow) activeWindow = CreateInstance<SixViewRecordingWindow>();
+            activeWindow.StartRecording();
+        }
+
+        static void StopFromGame()
+        {
+            if (activeWindow) activeWindow.StopRecording();
+        }
 
         sealed class Capture
         {
@@ -49,6 +73,7 @@ namespace MockupBleLink.Editor
 
         void OnEnable()
         {
+            activeWindow = this;
             minSize = new Vector2(380, 275);
             EditorApplication.update += Monitor;
             EditorApplication.playModeStateChanged += OnPlayModeChanged;
@@ -60,6 +85,7 @@ namespace MockupBleLink.Editor
         void OnDisable()
         {
             StopRecording();
+            if (activeWindow == this) activeWindow = null;
             EditorApplication.update -= Monitor;
             EditorApplication.playModeStateChanged -= OnPlayModeChanged;
             EditorApplication.pauseStateChanged -= OnPauseChanged;
@@ -91,7 +117,7 @@ namespace MockupBleLink.Editor
         void OnGUI()
         {
             EditorGUILayout.LabelField("전·후·좌·우·위 + 현재 Game 뷰", EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox("MP4 6개를 동시에 저장합니다. 고정 뷰는 기계 전체, Game 뷰는 현재 표시된 UI와 앱 소리를 포함합니다.\nUnity Editor Play 모드 전용 · F9 시작/종료", MessageType.Info);
+            EditorGUILayout.HelpBox("MP4 6개를 동시에 저장합니다. 고정 뷰는 기계 전체, Game 뷰는 현재 표시된 UI와 앱 소리를 포함합니다.\nGame 화면: R 시작 · E 종료 · F9 시작/종료", MessageType.Info);
             if (recording)
                 EditorGUILayout.LabelField("● 녹화 중", TimeSpan.FromSeconds(EditorApplication.timeSinceStartup - startedAt).ToString(@"hh\:mm\:ss"));
             using (new EditorGUI.DisabledScope(!recording && (!EditorApplication.isPlaying || EditorApplication.isPaused)))

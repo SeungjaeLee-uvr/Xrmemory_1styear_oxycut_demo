@@ -80,7 +80,7 @@ namespace XRMemory
                     B("BTN_STOP", "Btn_Jog_Stop", "B5", "E3 정지/리셋", "정지", "9", "END", "E3"),
                     B("BTN_SYSTEM_DEACTIVATE", "Btn_Power_OFF", "B7", "E4 시스템 비활성화", "시스템 비활성화", "0", "END", "E4"),
                     B("BTN_ACK", "Key_CAN", "B6", "알람 확인", "CAN", "A", "ALARM", "ACK"),
-                    B("BTN_ALWAYS_SHUT", "Btn_EmergencyStop", "B5", "비상 전체 차단(Always Shut)", "Always Shut", "E", "ALARM", "ESD"),
+                    B("BTN_ALWAYS_SHUT", "Btn_EmergencyStop", "B5", "비상 전체 차단(Always Shut)", "Always Shut", "F8", "ALARM", "ESD"),
                 },
                 signals = new[]
                 {
