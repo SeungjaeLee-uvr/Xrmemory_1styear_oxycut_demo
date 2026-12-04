@@ -16,7 +16,7 @@
 - BLE 키는 원본 화면/3D 버튼과 같은 조작 함수를 호출하며 원본 버튼 애니메이션·연출·History를 함께 적용한다. 미배정 실물 키 35개는 원시 기록만 남긴다. 녹화용 R/E와 충돌하던 새 세션·비상 차단의 키는 아래 녹화 안내대로 변경했다.
 - 독립된 앱 식별자와 BLE UDP 19760은 유지한다. ZIP 원본의 논리 버튼 UDP 9750과 History UDP 9751도 유지한다. 원본 History는 `Logs/xrmemory-history-*.jsonl`에 `via: BLE`를 기록한다.
 
-## 3개 뷰 동시 MP4 녹화 (2026-12-03)
+## 3개 뷰 동시 MP4 녹화 (2026-12-04 버퍼 개선)
 
 Unity Editor의 Play 화면 **상단 중앙**에 **녹화 시작 [R] / 녹화 종료 [E]** 버튼이 표시된다. **R은 시작, E는 종료**이며 녹화 창을 따로 열 필요가 없다. 스튜디오 모드에서도 사용할 수 있고, **H로 UI를 숨기면 녹화 버튼도 함께 숨겨진다. 숨긴 상태에서도 R/E는 동작한다.** Game 화면을 클릭해 포커스를 둔 상태에서 키를 누른다. Why 등 텍스트 입력 중에는 녹화 단축키가 작동하지 않는다.
 
@@ -26,14 +26,16 @@ Unity Editor의 Play 화면 **상단 중앙**에 **녹화 시작 [R] / 녹화 �
 - `panel.mp4`는 CNC 조작반의 화면과 버튼 영역만 정면에서 크게 담는다(1920×1080). 받침대와 기계 전체 대신 조작반 경계에 4% 여백으로 맞추고, 갠트리가 움직여도 조작반을 따라간다. 화면 글자는 각 녹화 카메라를 향한 면을 촬영하는 동안 켠 뒤 기존 Game 표시로 복원한다.
 - `isometric.mp4`는 기계 전체를 담는 고정 등각 직교 뷰(1920×1080)다. 세 축의 투영 길이가 같도록 수평 대각선·고도 약 35.264°에서 보고, 기계 전체 경계에 12% 여백을 둔다.
 - `game.mp4`는 사용 중인 Game 뷰의 카메라 이동·표시 중인 대본·상태·History·녹화 버튼 등 전체 화면을 담는다. H로 UI를 숨기면 녹화 버튼도 영상에서 숨겨진다. Game 화면은 시작 시 비율을 유지하며 최대 1920×1080 안에 맞추고, MP4에 맞게 크기를 짝수로 고정한다. 녹화 후 Free Aspect 등 원래 해상도 설정은 Game 탭에서 다시 선택한다.
-- **녹화 중에는 MP4 인코딩과 영상 파일 쓰기를 하지 않는다.** GPU에서 읽은 프레임을 백그라운드에서 JPEG 품질 95로 압축해 메모리에 모은다. 뷰마다 처리 대기 프레임은 1개, 동시에 실행하는 압축 작업은 2개로 제한한다. 무압축 원본 보존 방식은 아니다.
+- **녹화 중에는 MP4 인코딩과 영상 파일 쓰기를 하지 않는다.** 백그라운드에서 이전 원본 프레임과 바이트 단위로 비교한다. 완전히 같으면 JPEG 압축과 프레임 추가를 생략하고, 일부가 변하면 256×256 타일 중 달라진 부분만 JPEG 품질 95로 보관한다. 첫 프레임 또는 변경 타일이 8개를 넘으면 전체 JPEG 한 장을 저장해 압축 호출 수를 제한한다. 오차 허용이나 해시만으로 같은 화면이라고 판단하지 않는다.
+- 종료 후 첫 화면부터 변경 타일을 순서대로 덮어 써 복원한다. 동일 화면이 이어진 시간은 원래 타임스탬프에 맞춰 30fps로 채우며, 기존 해상도·JPEG 품질·오디오 경로는 유지한다. 압축 작업은 뷰당 대기 1개·동시 실행 2개로 제한하고 원본·비교·타일 작업 배열을 재사용한다. 상태창 표시 갱신은 초당 4회로 제한하며 오디오 수집·중단 조건 확인은 매 Editor tick에 계속한다.
+- 비교용 원본 한 장과 타일 작업 공간이 뷰마다 추가된다(1080p 기준 약 8.2MiB). 이 고정 작업 공간도 버퍼 한도에 포함한다. 정지 화면과 일부만 변하는 화면의 누적 저장량을 줄이는 구조이며, 카메라 이동 등 전체 화면이 계속 변할 때는 이점이 작다. 실제 메모리 절감률·프레임률은 측정하지 않았다.
 - **E 종료 후** 모든 캡처를 멈춘 다음 3개 MP4를 순서대로 인코딩·저장한다. 진행률 창이 사라질 때까지 기다린다. 저장 중에는 새 녹화를 시작할 수 없다. 완료된 파일만 최종 이름으로 변경하며 실패한 `.partial_*.mp4`는 보존한다.
 - 사용자가 선택한 **1080p·30fps**를 유지한다. 각 뷰의 실제 수집 시각을 기준으로 같은 길이의 30fps 영상으로 저장한다. 수집이 밀린 구간은 직전 프레임을 반복하며 재생 속도를 빠르게 만들지 않는다. 렌더링·GPU 읽기·JPEG 압축 부하는 남으므로 실제 서로 다른 프레임 30개/초를 보장하지 않는다.
 - 앱 소리는 기존 AudioListener에 붙인 `OnAudioFilterRead` 수집기로 한 번만 메모리에 모으고 저장할 때 3개 영상에 함께 넣는다. Recorder의 `CaptureAudio`를 끄므로 녹화 중에도 스피커 출력이 유지된다. 오디오 스레드는 출력 배열을 바꾸지 않고 2초 크기 링 버퍼에 복사하며, Editor에서 이를 비운다. 수집이 밀리거나 오디오 설정이 바뀌면 종료 후 저장한다. 마이크·외부 소리는 대상이 아니다. Mono/Stereo를 지원하며 기존 AudioListener를 유지한다.
 - 버퍼 한도는 시스템 RAM의 1/4이며 최소 512MB, 최대 4GB다. RAM 크기를 읽을 수 없으면 1GB로 설정한다. 한도 도달 시 자동으로 수집을 끝내고 그때까지의 영상을 저장한다. 이 한도는 영상·오디오 버퍼 기준으로 Unity 전체 사용량과는 다르다.
 - 녹화 중 Game 탭을 유지한다. 일시정지, Play 종료, 녹화 창 닫기, 스크립트 리로드, 정상적인 Editor 종료도 수집 종료 후 저장을 수행한다. 저장 실패 시 남은 메모리 버퍼를 유지하고 녹화 창의 **남은 영상 저장 재시도**를 사용한다. 저장 실패 후에는 재시도 성공 전 Unity 종료·스크립트 변경을 피한다. 강제 종료나 충돌 시 아직 파일로 저장하지 않은 메모리 내용은 복구되지 않는다.
 
-사용자 요청에 따라 녹화·재생·3개 뷰 동기화·성능 테스트는 생략했다. 메모리 버퍼 변경은 정적 검토, 변경 파일의 `git diff --check`, Unity 6000.3.12f1의 스크립트 컴파일 성공 로그를 확인했다. 기존 MP4의 오디오 트랙·비무음 신호는 읽기 전용으로 확인했다. 변경 후 실제 청취·조작반 글자 가독성·세 뷰 영상 재생·성능은 테스트하지 않았다. 저장 알림은 인코더 종료와 파일 존재·크기 확인을 의미하며 영상 재생 검증을 의미하지 않는다. 녹화 중 무음 원인은 [AudioRenderer.Start의 출력 중지 동작](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/AudioRenderer.Start.html)이었으며, 이를 [AudioListener의 OnAudioFilterRead 수집](https://docs.unity3d.com/Packages/com.unity.webrtc@3.0/manual/audiostreaming.html)으로 교체했다. 구현은 [Unity Recorder API](https://docs.unity3d.com/Packages/com.unity.recorder@5.1/manual/RecorderMovie.html), 백그라운드 호출을 지원하는 [EncodeArrayToJPG](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/ImageConversion.EncodeArrayToJPG.html), 종료 후 사용하는 [MediaEncoder](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Media.MediaEncoder.AddFrame.html)를 사용한다.
+사용자 요청에 따라 녹화·재생·3개 뷰 동기화·성능 테스트는 생략했다. 12월 3일 변경은 Unity 6000.3.12f1 스크립트 컴파일 로그를 확인했다. 12월 4일 중복 제거 변경은 정적 검토와 변경 파일의 `git diff --check`를 수행했고, Unity가 생성한 참조/옵션으로 Editor 어셈블리의 C# 컴파일을 별도 임시 폴더에서 실행해 성공했다. Unity 실행·녹화·차분 복원·화질·성능 테스트는 이번 요청에 따라 생략한다. 기존 MP4의 오디오 트랙·비무음 신호는 읽기 전용으로 확인했다. 변경 후 실제 청취·조작반 글자 가독성·세 뷰 영상 재생·성능은 테스트하지 않았다. 저장 알림은 인코더 종료와 파일 존재·크기 확인을 의미하며 영상 재생 검증을 의미하지 않는다. 녹화 중 무음 원인은 [AudioRenderer.Start의 출력 중지 동작](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/AudioRenderer.Start.html)이었으며, 이를 [AudioListener의 OnAudioFilterRead 수집](https://docs.unity3d.com/Packages/com.unity.webrtc@3.0/manual/audiostreaming.html)으로 교체했다. 구현은 [Unity Recorder API](https://docs.unity3d.com/Packages/com.unity.recorder@5.1/manual/RecorderMovie.html), 백그라운드 호출을 지원하는 [EncodeArrayToJPG](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/ImageConversion.EncodeArrayToJPG.html), 종료 후 사용하는 [MediaEncoder](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Media.MediaEncoder.AddFrame.html)를 사용한다.
 
 ## 열기와 이후 실행 방법
 

@@ -1,5 +1,11 @@
 # Source record
 
+## 2026-12-04 — Deduplicate the in-memory recording buffer
+
+The user requested lower recording memory/lag while retaining 1080p/30fps and export only after stopping, explicitly skipping tests. Based on local `main` commit `d1a1680`, the buffer now compares raw frames on the existing bounded background workers. Identical frames require no JPEG or new frame entry. Small changes store only changed 256-pixel tiles at the existing JPEG quality 95; more than eight changed tiles fall back to one whole-frame JPEG. Export replays every preceding patch in timestamp order before writing the fixed-rate MP4, including patches between two output frames. Out-of-order input is dropped rather than sorting a dependent delta chain. The first frame is always complete; retry retains the full chain until a file is finalized.
+
+Working arrays are reused and charged to the existing RAM limit. Comparison adds one raw frame plus tile scratch per view (about 8.2 MiB at 1920×1080), in exchange for reducing repeated stored image data. UI status refresh is capped at 4 Hz without reducing audio draining or health checks. The three views, R/E/H behavior, deferred saving, listener audio capture and native state machine remain unchanged. Recording, playback, reconstruction, visual quality and performance tests are skipped at the user’s request; no measured memory/latency improvement is claimed. Validation: scoped static review and diff checks; the Unity 6000.3.12f1 C# compiler completed successfully using the existing generated Editor response file with output redirected to a temporary folder. Unity itself was not started for a test.
+
 ## 2026-12-03 — Three recording views
 
 Replaced the six directional recordings with `panel.mp4` (front-on CNC control panel close-up), `game.mp4` (current Game view), and `isometric.mp4` (whole-machine orthographic isometric view). The panel camera follows its moving model parent, frames the panel without the stand, and temporarily selects the visible screen-text face for each recording camera. The isometric camera uses equal world-axis contributions and whole-machine bounds. Menu, HUD, file counts, and documentation now describe three views; 1080p/30fps settings, deferred export, R/E, and H remain. Live-audio fix is preserved from local `main` commit `02f1c0c`.

@@ -24,6 +24,7 @@ namespace MockupBleLink.Editor
         bool saving;
         double startedAt;
         double startedGameTime;
+        double nextStatusUpdate;
         string stopReason;
         RecordingAudioCapture audioCapture;
         Renderer panelTextFront, panelTextBack;
@@ -134,8 +135,12 @@ namespace MockupBleLink.Editor
                 stopReason = "일부 뷰의 수집이 중단되어 녹화를 종료했습니다. ";
                 StopRecording();
             }
-            else message = $"메모리 수집 중 · {memory.Used / 1048576} / {memory.Limit / 1048576} MB · E 종료 후 MP4 저장";
-            Repaint();
+            else if (EditorApplication.timeSinceStartup >= nextStatusUpdate)
+            {
+                nextStatusUpdate = EditorApplication.timeSinceStartup + 0.25;
+                message = $"메모리 수집 중 · {memory.Used / 1048576} / {memory.Limit / 1048576} MB · E 종료 후 MP4 저장";
+                Repaint();
+            }
         }
 
         void OnGUI()
@@ -274,6 +279,7 @@ namespace MockupBleLink.Editor
                 Camera.onPreCull += PrepareScreenText;
                 Camera.onPostRender += RestoreScreenText;
                 startedAt = EditorApplication.timeSinceStartup;
+                nextStatusUpdate = startedAt;
                 startedGameTime = Time.unscaledTimeAsDouble;
                 message = "3개 뷰 메모리 수집 중 · E 종료 후 MP4 저장";
                 Debug.Log("[XRMemory Recording] 녹화 시작: " + lastFolder);
@@ -315,6 +321,7 @@ namespace MockupBleLink.Editor
             if (saving || captures.Count == 0) return;
             saving = true;
             int dropped = captures.Sum(c => c.Buffer.Dropped);
+            int reused = captures.Sum(c => c.Buffer.ReusedFrames);
             try
             {
                 for (int i = 0; i < captures.Count; i++)
@@ -331,6 +338,7 @@ namespace MockupBleLink.Editor
                 message = stopReason + $"MP4 {captures.Count - missing.Length}/{captures.Count}개 저장 완료: " + lastFolder;
                 if (missing.Length > 0) message += " · 수집된 프레임이 없는 뷰: " + string.Join(", ", missing);
                 if (dropped > 0) message += $" · 부하로 생략한 프레임 {dropped}개는 직전 화면을 반복해 채움";
+                if (reused > 0) message += $" · 동일 프레임 {reused}개 중복 저장 생략";
                 captures.Clear();
                 bufferedAudio.Clear();
                 Debug.Log("[XRMemory Recording] " + message);
